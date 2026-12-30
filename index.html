@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Biga planner</title>
+<meta name="claude:search" content="Pizza dough calculator and planner for dough made with a biga preferment. Set the number and weight of balls, hydration, salt, yeast and biga share to get gram amounts for the biga and the final dough, then pick a bake time to get a timed schedule. Saves recipes, downloads them as files and loads them back, in English or Polish, and installs as a desktop app with reminders. Cobalt blue and white, with a drawn tray of dough balls. Also: kalkulator bigi, pizza dough calculator.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1746a2">
+<meta name="apple-mobile-web-app-title" content="Biga">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101216);--ink:light-dark(#15181f,#eef0f4);--soft:light-dark(#565d6b,#a4abb9);--line:light-dark(#d9dde5,#2c313b);--field:light-dark(#f1f3f7,#1b1f27);--blue:light-dark(#1746a2,#163a86);--link:light-dark(#1746a2,#9dbdff);--red:light-dark(#cf2e1b,#ff7a63);--redbg:light-dark(#cf2e1b,#c33522)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}*{min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+h2{font-size:21px;font-weight:700;font-stretch:112%;line-height:1.15}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+button:hover{background:var(--field)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding-inline:clamp(16px,3vw,36px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff}
+.top .wrap{padding-block:16px 24px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+h1{font-size:32px;font-weight:800;font-stretch:120%;line-height:1.05;margin-right:auto;padding-right:12px}
+.top button{background:transparent;border-color:rgb(255 255 255/.45)}.top button:hover{background:rgb(255 255 255/.14)}
+.top :focus-visible{outline-color:#fff}
+.top button[aria-pressed=true]{background:#fff;color:#1746a2;border-color:#fff}
+.seg{display:flex}.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0;border-left:0}
+.make{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,3vw,40px);align-items:center}
+.big .f{display:block;margin-bottom:14px}.big label{display:block;margin-bottom:4px}
+.st{display:flex;align-items:center;gap:4px}
+.st button{flex:none;width:44px;padding:0;font-size:20px;line-height:1}
+.st input{width:64px;height:44px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--field);font-size:17px;font-weight:600}
+.st input[aria-invalid=true]{border:2px solid var(--red)}
+.u{color:var(--soft);font-size:14px;margin-left:4px}
+.big .st input{width:104px;height:56px;font-size:32px;font-weight:700;background:#fff;color:#15181f;border:0}
+.big .st button{height:56px}.big .u{color:#fff;font-size:17px}
+.big input[aria-invalid=true]{outline:3px solid #ffb3a6}
+.err{display:block;color:var(--red);font-size:14px}.big .err{color:#ffd2ca}.err:empty{display:none}
+.sum{font-size:17px}
+.big .exact{display:flex;margin:0;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.exact input{width:20px;height:20px;margin:0;flex:none;accent-color:#fff}
+#tray{display:block;width:100%;height:auto}
+@media(max-width:560px){.make{grid-template-columns:minmax(0,1fr)}h1{width:100%}}
+</style>
+<header class="top"><div class="wrap">
+  <div class="bar">
+    <h1 data-t="title">Biga planner</h1>
+    <button id="install" hidden></button>
+    <button id="remind" aria-pressed="false" hidden></button>
+    <button id="cal" data-t="cal" hidden>Add to calendar</button>
+    <button id="copy" data-t="copy">Copy plan</button>
+    <button id="print" data-t="print" hidden>Print</button>
+    <div class="seg" role="group" aria-label="Language / Język"><button id="en" aria-label="English">EN</button><button id="pl" aria-label="Polski">PL</button></div>
+  </div>
+  <div class="make">
+    <div class="big">
+      <div data-f="n"></div><div data-f="ball"></div>
+      <p class="sum" id="sum" aria-live="polite"></p>
+      <label class="exact"><input type="checkbox" id="exact"><span id="exactL"></span></label>
+    </div>
+    <svg id="tray" viewBox="0 0 640 330" role="img"></svg>
+  </div>
+</div></header>
+
+<style>
+main.wrap{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,9fr) minmax(0,13fr);gap:clamp(20px,3vw,44px);padding-block:26px 48px}
+section h2{padding-bottom:10px;border-bottom:2px solid var(--ink)}
+section h2+*{margin-top:6px}
+h3{font-size:16px;font-weight:700;margin:18px 0 2px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:5px 0}
+#recipe .st input{width:58px}#recipe .u{display:block;margin:0}
+.f .err{grid-column:1/-1}
+.recs li{display:flex;gap:6px;margin-top:6px}.recs li button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recs button[aria-pressed=true]{border:2px solid var(--link);font-weight:700}
+#save{display:flex;gap:6px;margin-top:10px}#save input{flex:1;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.files button{flex:1 1 auto}.recs .dl{width:44px;flex:none;padding:0;display:grid;place-items:center}
+.go{background:var(--redbg);border-color:var(--redbg);color:#fff;font-weight:600}.go:hover{background:var(--redbg);filter:brightness(1.1)}
+@media(max-width:940px){main.wrap{grid-template-columns:repeat(2,minmax(0,1fr))}#sched{grid-column:1/-1}}
+@media(max-width:640px){main.wrap{grid-template-columns:minmax(0,1fr)}#ing{order:-1}}
+</style>
+<main class="wrap">
+<section id="recipe">
+  <h2 data-t="recipe">Recipe</h2>
+  <h3 data-t="dough">Whole dough</h3>
+  <div data-f="hyd"></div><div data-f="salt"></div><div data-f="yeast"></div>
+  <h3>Biga</h3>
+  <div data-f="biga"></div><div data-f="bw"></div><div data-f="by"></div>
+  <h3 data-t="saved">Saved recipes</h3>
+  <ul class="recs" id="recs"></ul>
+  <form id="save"><input id="recname" maxlength="60" autocomplete="off"><button class="go" data-t="save">Save</button></form>
+  <div class="files"><button id="load" type="button" data-t="load">Load from file</button><button id="all" type="button" data-t="all" hidden>Download all</button></div>
+  <input type="file" id="pick" accept=".json,application/json" multiple hidden>
+</section>
+
+<style>
+.amt li label{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.amt input{width:20px;height:20px;flex:none;align-self:center;accent-color:var(--link);margin:0}
+.amt span{flex:1}.amt b{font-size:26px;font-weight:700;line-height:1.1;white-space:nowrap}.amt b small{font-size:15px;font-weight:500;color:var(--soft)}
+.amt li:has(:checked) :is(span,b){opacity:.45;text-decoration:line-through}
+.tot{display:flex;justify-content:space-between;padding-top:8px;font-weight:600}
+#ing h2:not(:first-child){margin-top:28px}
+.warn{color:var(--red);font-weight:600;margin-top:10px}
+.pc{color:var(--soft);font-size:14px;margin-top:16px}
+</style>
+<section id="ing">
+  <h2 data-t="ingB">Biga ingredients</h2>
+  <ul class="amt" id="aB"></ul><p class="tot"><span data-t="total">Total</span><span id="tB"></span></p>
+  <h2 data-t="ingF">Final dough</h2>
+  <ul class="amt" id="aF"></ul><p class="tot"><span data-t="total">Total</span><span id="tF"></span></p>
+  <p class="warn" id="warn" role="alert" hidden></p>
+  <p class="pc" id="pc"></p>
+</section>
+
+<style>
+.when{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:end;padding:8px 0 4px}
+.when label{grid-column:1/-1}
+.when input{height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);width:100%}
+#status{font-weight:600;padding:8px 0 12px}
+#steps{position:relative}
+#steps li{display:grid;grid-template-columns:86px 18px minmax(0,1fr);gap:0 12px;align-items:start}
+#steps .t{text-align:right}.t b{display:block;font-size:22px;font-weight:700;line-height:1.1}.t small{color:var(--soft);font-size:14px}
+#steps i{align-self:stretch;position:relative}
+#steps i::before{content:"";position:absolute;left:7px;top:0;bottom:0;width:4px;background:var(--line)}
+#steps li:first-child i::before{top:8px}#steps li:last-child i::before{bottom:auto;height:10px}
+#steps .s i::after{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;border-radius:50%;background:var(--bg);border:4px solid var(--link)}
+#steps .done i::after{background:var(--link)}
+#steps .past i::before{background:var(--link)}
+#steps .now i::before{background:var(--red)}
+#steps .s:last-child i::after{border-color:var(--red)}
+.s h3{margin:0;font-size:18px;line-height:1.3}.s p{color:var(--soft);font-size:15px}
+.g .f{display:flex;flex-wrap:wrap;padding:8px 0 14px;gap:2px 10px}.g .f label{order:2;color:var(--soft)}.g .f .err{order:3;width:100%}.g .st input{width:56px}
+#note{color:var(--soft);font-size:14px;padding-top:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 10px 8px 18px;border-radius:12px;max-width:calc(100vw - 32px);min-height:52px;z-index:5}
+#toast button{background:transparent;color:inherit;border-color:currentColor}
+@media(max-width:420px){#steps li{grid-template-columns:70px 18px minmax(0,1fr);gap:0 8px}}
+@media print{.bar button,.seg,.exact,.st button,#save,.files,.recs,.recs+*,#toast,#go{display:none!important}main.wrap{grid-template-columns:1fr 1fr}#steps li{break-inside:avoid}}
+</style>
+<section id="sched">
+  <h2 data-t="sched">Schedule</h2>
+  <div class="when"><label for="bake" data-t="bakeAt">Bake at</label><input type="datetime-local" id="bake"><button id="go" data-t="startNow">Start biga now</button></div>
+  <p id="status" aria-live="polite"></p>
+  <ol id="steps"></ol>
+  <p id="note" hidden></p>
+</section>
+</main>
+<div id="toast" role="status" hidden><span></span><button data-t="undo">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), H=36e5;
+// key: [default, step, min, max]. Defaults are the values in the original spreadsheet.
+const F={n:[4,1,1,60],ball:[270,5,50,1500],hyd:[65,1,40,120],salt:[45,1,0,80],yeast:[0,.1,0,40],biga:[40,5,0,100],bw:[45,1,30,100],by:[.6,.1,0,5],
+  d0:[6,.5,0,240],d1:[13,.5,0,240],d2:[2,.5,0,48],d3:[1.5,.5,0,48],d4:[7,.5,0,96]};
+const KEYS=Object.keys(F), D=[0,1,2,3,4];
+const T={
+en:{loc:'en-GB',title:'Biga planner',copy:'Copy plan',cal:'Add to calendar',calOk:'Calendar file saved. Open it to add the steps with alerts.',calNo:'The calendar file was not saved',print:'Print',recipe:'Recipe',dough:'Whole dough',saved:'Saved recipes',save:'Save',ingB:'Biga ingredients',ingF:'Final dough',total:'Total',sched:'Schedule',bakeAt:'Bake at',startNow:'Start biga now',undo:'Undo',
+ f:{n:['Dough balls',''],ball:['Ball weight','g'],hyd:['Water','% of flour'],salt:['Salt','g per litre of water'],yeast:['Yeast in final dough','g per kg of flour'],biga:['Flour in the biga','% of all flour'],bw:['Water in the biga','% of biga flour'],by:['Yeast in the biga','% of biga flour'],d0:['at room temperature','h'],d1:['in the fridge','h'],d2:['warming up','h'],d3:['bulk rise','h'],d4:['proofing in balls','h']},
+ i:{flour:'Flour',water:'Water',yeast:'Yeast',biga:'Biga, all of it',salt:'Salt'},
+ s:['Mix the biga','Into the fridge','Out of the fridge','Mix the final dough','Shape the balls','Bake'],
+ exact:b=>`Make each ball exactly ${b} g`,sum:(t,b)=>`${t} g of dough, ${b} g per ball`,tray:n=>`Dough tray with ${n} balls`,
+ pc:(h,s,y)=>`Overall: ${h}% water, ${s}% salt and ${y}% yeast by flour weight.`,
+ neg:'The biga alone uses more water than the whole recipe. Lower the water or flour in the biga, or raise the total water.',
+ range:(a,b)=>`Enter a number from ${a} to ${b}`,less:'Less',more:'More',base:'From the spreadsheet',name:'Name this recipe',del:'Delete',load:'Load from file',all:'Download all',dl:'Download to a file',dlOk:'Recipe file saved',dlNo:'The file was not saved',badFile:n=>`“${n}” is not a recipe file from this planner`,had:n=>`“${n}” is already in your list`,added:n=>`Recipes added: ${n}`,allName:'All recipes',
+ in:'in',next:(s,t,i)=>`Next: ${s}, ${t} (in ${i})`,now:(g,s,t,i)=>`Now: ${g}. ${s} ${t} (in ${i})`,over:'This bake is over. Pick a new time to plan the next one.',
+ takes:h=>`${h} from biga to oven`,saved1:n=>`Saved “${n}”`,deleted:n=>`Deleted “${n}”`,loaded:n=>`Loaded “${n}”`,copied:'Plan copied',nocopy:'Copying was blocked here',nosync:'Saved on this computer only',
+ rem:'Reminders',remOn:'Reminders on',remHelp:'Reminders and the menu bar countdown run while the app is open. You can close its window, but don’t quit it.',remNo:'Notifications are off for this app. Allow them in the app menu, under Permissions.',install:'Install as app',open:'Open app',due:t=>` (was due ${t})`,show:'Show planner',file:'File',saveM:'Save recipe…',today:'today',tom:'tomorrow'},
+pl:{loc:'pl-PL',title:'Kalkulator bigi',copy:'Kopiuj plan',cal:'Dodaj do kalendarza',calOk:'Plik kalendarza zapisany. Otwórz go, aby dodać kroki z alertami.',calNo:'Plik kalendarza nie został zapisany',print:'Drukuj',recipe:'Przepis',dough:'Całe ciasto',saved:'Zapisane przepisy',save:'Zapisz',ingB:'Składniki biga',ingF:'Ciasto właściwe',total:'Razem',sched:'Harmonogram',bakeAt:'Wypiek o',startNow:'Zacznij bigę teraz',undo:'Cofnij',
+ f:{n:['Liczba kulek','szt.'],ball:['Waga kulki','g'],hyd:['Woda','% mąki'],salt:['Sól','g na litr wody'],yeast:['Drożdże w cieście','g na kg mąki'],biga:['Mąka w bidze','% całej mąki'],bw:['Woda w bidze','% mąki w bidze'],by:['Drożdże w bidze','% mąki w bidze'],d0:['w temp. pokojowej','h'],d1:['w lodówce','h'],d2:['ocieplanie','h'],d3:['wyrastanie w całości','h'],d4:['wyrastanie w kulkach','h']},
+ i:{flour:'Mąka',water:'Woda',yeast:'Drożdże',biga:'Biga, całość',salt:'Sól'},
+ s:['Biga','Do lodówki','Wyjąć z lodówki','Finalne ciasto','Kulki','Wypiek'],
+ exact:b=>`Każda kulka dokładnie ${b} g`,sum:(t,b)=>`${t} g ciasta, ${b} g na kulkę`,tray:n=>`Pojemnik na ciasto, liczba kulek: ${n}`,
+ pc:(h,s,y)=>`Łącznie: ${h}% wody, ${s}% soli i ${y}% drożdży względem mąki.`,
+ neg:'Sama biga zużywa więcej wody niż cały przepis. Zmniejsz wodę lub mąkę w bidze albo zwiększ ilość wody w cieście.',
+ range:(a,b)=>`Wpisz liczbę od ${a} do ${b}`,less:'Mniej',more:'Więcej',base:'Z arkusza',name:'Nazwa przepisu',del:'Usuń',load:'Wczytaj z pliku',all:'Pobierz wszystkie',dl:'Pobierz do pliku',dlOk:'Plik z przepisem zapisany',dlNo:'Plik nie został zapisany',badFile:n=>`„${n}” to nie jest plik z przepisem z tego kalkulatora`,had:n=>`„${n}” już jest na liście`,added:n=>`Dodane przepisy: ${n}`,allName:'Wszystkie przepisy',
+ in:'za',next:(s,t,i)=>`Następny krok: ${s}, ${t} (za ${i})`,now:(g,s,t,i)=>`Teraz: ${g}. ${s} ${t} (za ${i})`,over:'Ten wypiek już minął. Wybierz nową godzinę.',
+ takes:h=>`${h} od bigi do pieca`,saved1:n=>`Zapisano „${n}”`,deleted:n=>`Usunięto „${n}”`,loaded:n=>`Wczytano „${n}”`,copied:'Plan skopiowany',nocopy:'Kopiowanie jest tu zablokowane',nosync:'Zapisano tylko na tym komputerze',
+ rem:'Przypomnienia',remOn:'Przypomnienia włączone',remHelp:'Przypomnienia i odliczanie na pasku menu działają, gdy aplikacja jest otwarta. Okno można zamknąć, ale nie kończ aplikacji.',remNo:'Powiadomienia są wyłączone. Włącz je w menu aplikacji, w Permissions.',install:'Zainstaluj aplikację',open:'Otwórz aplikację',due:t=>` (termin: ${t})`,show:'Pokaż kalkulator',file:'Plik',saveM:'Zapisz przepis…',today:'dziś',tom:'jutro'}};
+
+const ok=(k,v)=>typeof v==='number'&&isFinite(v)&&v>=F[k][2]&&v<=F[k][3]&&(k!=='n'||Number.isInteger(v));
+const span=s=>D.reduce((a,i)=>a+s['d'+i],0)*H;
+function firstBake(s){const d=new Date();d.setHours(19,0,0,0);while(+d-span(s)<Date.now())d.setDate(d.getDate()+1);return +d}
+function clean(o){o=o&&typeof o==='object'?o:{};const s={};for(const k of KEYS)s[k]=ok(k,o[k])?o[k]:F[k][0];
+  s.exact=o.exact===true;s.lang=o.lang==='pl'?'pl':'en';s.at=+o.at||0;s.bake=Number.isFinite(o.bake)?o.bake:firstBake(s);return s}
+function cleanRec(o){const r={id:String(o.id),name:String(o.name||'').slice(0,60),at:+o.at||0,exact:o.exact===true};for(const k of KEYS)r[k]=ok(k,o[k])?o[k]:F[k][0];return r}
+
+// The spreadsheet's formulas. "exact" also counts salt and yeast, so the balls hit the target weight.
+function calc(s){
+  const h=s.hyd/100,b=s.biga/100,want=s.n*s.ball;
+  const extra=s.exact?h*s.salt/1000+s.yeast/1000+b*s.by/100:0;
+  const flour=want/(1+h+extra),water=flour*h,salt=water/1000*s.salt,yF=flour/1000*s.yeast;
+  const bF=flour*b,bW=bF*s.bw/100,bY=bF*s.by/100,biga=bF+bW+bY;
+  const total=flour+water+salt+yF+bY;
+  return{flour,water,salt,yF,bF,bW,bY,biga,fF:flour-bF,fW:water-bW,total,each:total/s.n};
+}
+const times=s=>{const t=[s.bake];for(let i=4;i>=0;i--)t.unshift(t[0]-s['d'+i]*H);return t};
+
+let saver=null,S,recs=[],L,built=false,desktop=null,remind=false,col=null,ready=false,synced=true;
+const num=(v,d=0)=>new Intl.NumberFormat(L.loc,{maximumFractionDigits:d,minimumFractionDigits:d}).format(v);
+const show=v=>new Intl.NumberFormat(L.loc,{maximumFractionDigits:2,useGrouping:false}).format(v);
+const clock=t=>new Date(t).toLocaleTimeString(L.loc,{hour:'2-digit',minute:'2-digit'});
+const day=t=>{const a=new Date(t),b=new Date();a.setHours(12,0,0,0);b.setHours(12,0,0,0);const n=Math.round((a-b)/864e5);
+  return n===0?L.today:n===1?L.tom:new Date(t).toLocaleDateString(L.loc,{weekday:'short',day:'numeric',month:'short'})};
+const dur=ms=>{const m=Math.max(1,Math.round(ms/6e4)),d=Math.floor(m/1440),h=Math.floor(m%1440/60),r=m%60;return[d&&d+' d',h&&h+' h',!d&&r&&r+' min'].filter(Boolean).join(' ')||'0 min'};
+const local=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+
+// ---- storage: this browser first, then the person's private cloud space
+const pack=()=>({S,recs});
+function keep(){try{localStorage.setItem('biga.v1',JSON.stringify(pack()))}catch{}}
+let timer,busy=Promise.resolve();
+const write=f=>busy=busy.then(f).then(()=>{synced=true},()=>{synced=false});
+function touch(){S.at=Date.now();keep();clearTimeout(timer);timer=setTimeout(()=>{if(ready)write(()=>col.doc('plan').set({...S}))},900)}
+function putRec(r){recs=recs.filter(x=>x.id!==r.id).concat(r).sort((a,b)=>a.at-b.at);
+  if(ready){const{pending,...x}=r;write(()=>col.doc(r.id).set({...x,kind:'recipe'}))}else r.pending=true;keep();drawRecs()}
+function dropRec(id){recs=recs.filter(x=>x.id!==id);if(ready)write(()=>col.doc(id).delete());keep();drawRecs()}
+async function connect(){
+  const c=window.claude;if(!c?.use)return;
+  const [db,user]=await Promise.all([c.use('db'),c.use('user')]);const id=await user?.id();if(!db||!id)return;
+  col=db.collection('data/users/'+id);
+  col.onSnapshot(q=>{
+    if(q.metadata.fromCache)return;
+    const first=!ready;ready=true;
+    const cloud=q.docs.filter(d=>d.id!=='plan').map(d=>cleanRec({...d.data(),id:d.id}));
+    const mine=first?recs.filter(r=>r.pending&&!cloud.some(x=>x.id===r.id)):[];
+    recs=cloud.concat(mine.map(cleanRec)).sort((a,b)=>a.at-b.at);
+    for(const r of mine){const{pending,...x}=r;write(()=>col.doc(x.id).set({...x,kind:'recipe'}))}
+    const p=q.docs.find(d=>d.id==='plan')?.data();
+    if(p&&p.at>S.at&&!document.activeElement?.matches('input:not([type=checkbox])')){const l=S.lang;S=clean(p);if(l!==S.lang)words();else sync()}
+    else if(first&&S.at>(p?.at||0))write(()=>col.doc('plan').set({...S}));
+    keep();drawRecs();
+  },()=>{ready=false});
+}
+
+// ---- building
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function field(k){const[l,u]=L.f[k];return`<div class="f"><label for="${k}">${l}${u&&!/^(d\d|n|ball)$/.test(k)?`<span class="u">${u}</span>`:''}</label><div class="st"><button type="button" data-k="${k}" data-d="-1" aria-label="${L.less}: ${l}">−</button><input id="${k}" inputmode="decimal" autocomplete="off" aria-describedby="${k}E"><button type="button" data-k="${k}" data-d="1" aria-label="${L.more}: ${l}">+</button>${/^(d\d|n|ball)$/.test(k)?`<span class="u">${u}</span>`:''}</div><span class="err" id="${k}E"></span></div>`}
+const row=(id,l)=>`<li id="${id}L"><label><input type="checkbox" id="${id}C"><span>${l}</span><b><span id="${id}V"></span> <small>g</small></b></label></li>`;
+function words(){
+  L=T[S.lang];document.documentElement.lang=S.lang;
+  for(const e of document.querySelectorAll('[data-t]'))e.textContent=L[e.dataset.t];
+  for(const e of document.querySelectorAll('[data-f]'))e.innerHTML=field(e.dataset.f);
+  $('aB').innerHTML=row('bF',L.i.flour)+row('bW',L.i.water)+row('bY',L.i.yeast);
+  $('aF').innerHTML=row('biga_',L.i.biga)+row('fF',L.i.flour)+row('fW',L.i.water)+row('salt_',L.i.salt)+row('yF',L.i.yeast);
+  $('steps').innerHTML=L.s.map((s,i)=>`<li class="s" id="s${i}"><div class="t"><b></b><small></small></div><i></i><div><h3>${s}</h3><p></p></div></li>`+(i<5?`<li class="g" id="g${i}"><span></span><i></i>${field('d'+i)}</li>`:'')).join('');
+  $('recname').placeholder=L.name;$('recname').setAttribute('aria-label',L.name);
+  $('en').setAttribute('aria-pressed',S.lang==='en');$('pl').setAttribute('aria-pressed',S.lang==='pl');
+  sync();drawRecs();appWords();
+}
+function sync(){for(const k of KEYS){$(k).value=show(S[k]);bad(k,false)}$('exact').checked=S.exact;$('bake').value=local(S.bake);draw()}
+function bad(k,b){$(k).setAttribute('aria-invalid',b);$(k+'E').textContent=b?L.range(show(F[k][2]),show(F[k][3])):''}
+
+let lastAmt='';
+function draw(){
+  const c=calc(S),neg=c.fW<-.5;
+  const v={bF:num(c.bF),bW:num(c.bW),bY:num(c.bY,2),biga_:num(c.biga),fF:num(c.fF),fW:neg?'–':num(Math.abs(c.fW)),salt_:num(c.salt,1),yF:num(c.yF,2)};
+  const amt=JSON.stringify(v);
+  for(const k in v){$(k+'V').textContent=v[k];if(lastAmt&&amt!==lastAmt)$(k+'C').checked=false}
+  lastAmt=amt;
+  $('yFL').hidden=!S.yeast;
+  $('tB').textContent=num(c.biga)+' g';$('tF').textContent=num(c.total)+' g';
+  $('warn').hidden=!neg;$('warn').textContent=L.neg;
+  $('pc').textContent=L.pc(show(S.hyd),num(c.salt/c.flour*100,1),num((c.bY+c.yF)/c.flour*100,2));
+  $('sum').textContent=L.sum(num(c.total),num(c.each));$('exactL').textContent=L.exact(show(S.ball));
+  const note=[`${L.i.flour} ${v.bF} g, ${L.i.water.toLowerCase()} ${v.bW} g, ${L.i.yeast.toLowerCase()} ${v.bY} g`,'','',
+    `${L.i.flour} ${v.fF} g, ${L.i.water.toLowerCase()} ${v.fW} g, ${L.i.salt.toLowerCase()} ${v.salt_} g`+(S.yeast?`, ${L.i.yeast.toLowerCase()} ${v.yF} g`:''),`${S.n} × ${num(c.each)} g`,L.takes(num(span(S)/H*100/100,span(S)%H?1:0)+' h')];
+  note.forEach((n,i)=>$('s'+i).querySelector('p').textContent=n);
+  tray();tick();
+  return{v,c,note};
+}
+function tray(){
+  const n=S.n,W=560,Hh=250;let best=[0];
+  for(let c=1;c<=n;c++){const r=Math.ceil(n/c),z=Math.min(W/c,Hh/r);if(z>best[0])best=[z,c,r]}
+  const[z,c,r]=best,gx=W/c,gy=Hh/r,rad=z*.44*Math.min(1,Math.max(.62,Math.cbrt(S.ball/300)));
+  let o='';for(let i=0;i<n;i++){const y=Math.floor(i/c),inRow=y===r-1?n-c*(r-1):c,x=i%c+(c-inRow)/2;
+    o+=`<use href="#dgh" transform="translate(${(40+gx*(x+.5)).toFixed(1)} ${(38+gy*(y+.5)).toFixed(1)}) scale(${(rad/50).toFixed(3)})"/>`}
+  $('tray').setAttribute('aria-label',L.tray(n));
+  $('tray').innerHTML=`<defs><clipPath id="cp"><circle r="50"/></clipPath><linearGradient id="fl" x2="0" y2="1"><stop stop-color="#0f3580"/><stop offset="1" stop-color="#123c90"/></linearGradient>
+  <g id="dgh"><circle cx="7" cy="10" r="50" fill="#0a2660"/><circle r="50" fill="#e6d2ab"/><g clip-path="url(#cp)"><circle cx="-7" cy="-9" r="50" fill="#f7ebd0"/><circle cx="-13" cy="-16" r="35" fill="#fdf7e8"/></g><g fill="none" stroke="#dcc597" stroke-width="2"><circle cx="22" cy="14" r="5"/><circle cx="-18" cy="24" r="3.5"/><circle cx="8" cy="30" r="2.5"/></g></g></defs>
+  <rect x="8" y="16" width="632" height="312" rx="26" fill="#0c2c6e"/><rect x="0" y="4" width="630" height="314" rx="26" fill="#5c8be6"/><path d="M26 6h578a24 24 0 0 1 24 24" fill="none" stroke="#a9c6ff" stroke-width="4" stroke-linecap="round"/><rect x="16" y="20" width="598" height="282" rx="16" fill="#2a59b8"/><rect x="24" y="28" width="592" height="272" rx="12" fill="url(#fl)"/>${o}`;
+}
+function phase(){const t=times(S),n=Date.now();let i=-1;while(i<5&&t[i+1]<=n)i++;return{t,n,i}}
+let shown='';
+function tick(){
+  const{t,n,i}=phase();
+  t.forEach((x,j)=>{const e=$('s'+j);e.querySelector('b').textContent=clock(x);e.querySelector('small').textContent=day(x);e.className='s'+(j<=i?' done':'')+(j<i?' past':j===i&&i<5?' now':'');if(j<5)$('g'+j).className='g'+(j<i?' past':j===i?' now':'')});
+  const m=i<0?L.next(L.s[0],day(t[0])+' '+clock(t[0]),dur(t[0]-n)):i>4?L.over:L.now(L.f['d'+i][0],L.s[i+1],day(t[i+1])+' '+clock(t[i+1]),dur(t[i+1]-n));
+  if(m!==shown)$('status').textContent=shown=m;
+  alarm(t,n,i);
+}
+function drawRecs(){
+  if(!L)return;const same=r=>KEYS.every(k=>r[k]===S[k])&&!!r.exact===S.exact;
+  const base={id:'',name:L.base};for(const k of KEYS)base[k]=F[k][0];
+  $('recs').replaceChildren(...[base,...recs].map(r=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=r.name;b.setAttribute('aria-pressed',same(r));
+    b.onclick=()=>{const old={...S};for(const k of KEYS)S[k]=r[k];S.exact=!!r.exact;touch();sync();drawRecs();toast(L.loaded(r.name),()=>{S={...old};touch();sync();drawRecs()})};li.append(b);
+    if(r.id&&saver){const d=document.createElement('button');d.type='button';d.className='dl';d.title=L.dl;d.setAttribute('aria-label',L.dl+': '+r.name);d.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M5.5 9 10 13.5 14.5 9M3.5 17h13"/></svg>';d.onclick=()=>download([r],r.name);li.append(d)}
+    if(r.id){const x=document.createElement('button');x.type='button';x.textContent=L.del;x.setAttribute('aria-label',L.del+': '+r.name);x.onclick=()=>{dropRec(r.id);toast(L.deleted(r.name),()=>putRec(r))};li.append(x)}
+    return li}));
+  $('all').hidden=!saver||recs.length<2;
+}
+let tt,undo;
+function toast(m,u){const e=$('toast');e.firstElementChild.textContent=m;undo=u;e.lastElementChild.hidden=!u;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,u?8000:3000)}
+
+// ---- events
+const set=(k,v)=>{S[k]=v;touch();draw();drawRecs()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,[,st,a,z]=F[k];
+  const v=Math.min(z,Math.max(a,Math.round((S[k]+b.dataset.d*st)*100)/100));$(k).value=show(v);bad(k,false);set(k,v)});
+const parse=s=>s.trim()===''?NaN:Number(s.trim().replace(',','.'));
+document.addEventListener('input',e=>{const k=e.target.id;if(!F[k])return;const v=parse(e.target.value);if(ok(k,v)){bad(k,false);set(k,v)}else bad(k,true)});
+document.addEventListener('focusout',e=>{const k=e.target.id;if(F[k]){e.target.value=show(S[k]);bad(k,false)}});
+$('exact').onchange=e=>set('exact',e.target.checked);
+$('bake').onchange=e=>{const t=+new Date(e.target.value);if(Number.isFinite(t)&&e.target.value)set('bake',t);else e.target.value=local(S.bake)};
+$('go').onclick=()=>{const old=S.bake,t=Math.floor(Date.now()/6e4)*6e4;seen=Date.now();$('bake').value=local(t+span(S));set('bake',t+span(S));toast(L.bakeAt+': '+day(S.bake)+' '+clock(S.bake),()=>{$('bake').value=local(old);set('bake',old)})};
+$('en').onclick=()=>{S.lang='en';touch();words()};$('pl').onclick=()=>{S.lang='pl';touch();words()};
+$('save').onsubmit=e=>{e.preventDefault();const n=$('recname').value.trim();if(!n){$('recname').focus();return}
+  const same=recs.find(r=>r.name===n),r={id:same?.id||'r-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,at:same?.at||Date.now(),exact:S.exact};for(const k of KEYS)r[k]=S[k];
+  putRec(r);$('recname').value='';toast(L.saved1(n),same&&(()=>putRec(same)));busy.then(()=>{if(!synced)toast(L.nosync)})};
+$('toast').lastElementChild.onclick=()=>{$('toast').hidden=true;undo?.()};
+function planText(){const{v,c,note}=draw(),t=times(S),o=[L.title,L.sum(num(c.total),num(c.each))+` (${S.n} ×)`,'',L.ingB,
+  `${L.i.flour}: ${v.bF} g`,`${L.i.water}: ${v.bW} g`,`${L.i.yeast}: ${v.bY} g`,'',L.ingF,`${L.i.biga}: ${v.biga_} g`,`${L.i.flour}: ${v.fF} g`,`${L.i.water}: ${v.fW} g`,`${L.i.salt}: ${v.salt_} g`];
+  if(S.yeast)o.push(`${L.i.yeast}: ${v.yF} g`);o.push('',L.sched);const full=x=>new Date(x).toLocaleDateString(L.loc,{weekday:'short',day:'numeric',month:'short'});
+  t.forEach((x,i)=>o.push(`${full(x)} ${clock(x)}  ${L.s[i]}`));return o.join('\n')}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(planText());toast(L.copied)}catch{toast(L.nocopy)}};
+
+// ---- recipe files: download to a folder, load back
+const FILES={id:'biga-recipes',startIn:'documents',types:[{description:'Biga planner',accept:{'application/json':['.json']}}]};
+async function download(list,name){
+  const data=JSON.stringify({app:'biga-planner',version:1,recipes:list.map(x=>{const o={name:x.name,exact:!!x.exact};for(const k of KEYS)o[k]=x[k];return o})},null,2);
+  const filename='Biga - '+(name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim()||'recipe')+'.json';
+  try{
+    // Chrome and Edge, outside Claude, let people choose the folder; elsewhere it is an ordinary download
+    if(!window.claude&&window.showSaveFilePicker){let h;
+      try{h=await showSaveFilePicker({...FILES,suggestedName:filename})}catch(e){if(e.name==='AbortError')return}
+      if(h){const w=await h.createWritable();await w.write(data);await w.close();return toast(L.dlOk)}}
+    await saver.save(window.claude?.use?{filename,data}:{filename,data,type:'application/json'});toast(L.dlOk);
+  }catch(e){if(e?.name!=='AbortError')toast(L.dlNo)}
+}
+async function openFiles(files){
+  const add=[];let msg='';
+  for(const f of files){let l;try{if(f.size>1e6)throw 0;const j=JSON.parse(await f.text());l=j.app==='biga-planner'&&Array.isArray(j.recipes)?j.recipes:[];if(!l.length||!l.every(x=>x&&typeof x.name==='string'&&x.name.trim()&&KEYS.every(k=>ok(k,x[k]))))throw 0}catch{msg=L.badFile(f.name);continue}
+    add.push(...l)}
+  const old={...S},fresh=[];let one=null;
+  for(const x of add){const o=cleanRec({...x,name:x.name.trim(),id:'r-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}),eq=y=>KEYS.every(k=>y[k]===o[k])&&!!y.exact===o.exact;
+    const twin=recs.find(y=>eq(y)&&(y.name===o.name||y.name.startsWith(o.name+' (')));if(twin){one=twin;msg=msg||L.had(twin.name);continue}
+    const base=o.name;for(let i=2;recs.some(y=>y.name===o.name);i++)o.name=base.slice(0,54)+' ('+i+')';
+    o.at=Date.now()+fresh.length;putRec(o);fresh.push(o);one=o}
+  if(add.length===1&&one){for(const k of KEYS)S[k]=one[k];S.exact=!!one.exact;touch();sync();drawRecs()}
+  if(!msg)msg=fresh.length===1?L.loaded(fresh[0].name):L.added(fresh.length);
+  toast(msg,add.length&&(fresh.length||add.length===1)?()=>{fresh.forEach(o=>dropRec(o.id));S={...old};touch();sync();drawRecs()}:null);
+}
+$('load').onclick=async()=>{
+  if(!window.claude&&window.showOpenFilePicker){try{const h=await showOpenFilePicker({...FILES,multiple:true});return openFiles(await Promise.all(h.map(x=>x.getFile())))}catch(e){if(e.name==='AbortError')return}}
+  $('pick').click()};
+$('pick').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(f.length)await openFiles(f)};
+$('all').onclick=()=>download(recs,L.allName);
+
+// ---- calendar file: one event per step, each with an alert at its time
+function ics(){
+  const{note}=draw(),t=times(S),z=x=>new Date(x).toISOString().replace(/[-:]|\.\d+/g,''),q=x=>x.replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n');
+  const fold=l=>{let o='',n=0;for(const ch of l){const b=new TextEncoder().encode(ch).length;if(n+b>73){o+='\r\n ';n=1}o+=ch;n+=b}return o};
+  const ev=t.map((x,i)=>['BEGIN:VEVENT',`UID:biga-${z(S.bake)}-${i}@biga-planner`,`DTSTAMP:${z(Date.now())}`,`DTSTART:${z(x)}`,`DTEND:${z(x+9e5)}`,`SUMMARY:${q((i&&i<5?'Biga: ':'')+L.s[i])}`,`DESCRIPTION:${q(note[i])}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${q(L.s[i])}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT']).flat();
+  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Biga planner//EN','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
+}
+async function calendar(){
+  const file=window.claude?.use?await window.claude.use('downloads'):{save:async o=>{
+    // on a phone's home screen, plain downloads are unreliable, so use the share sheet ("Save to Files")
+    const f=new File([o.data],o.filename,{type:o.type||'text/calendar'}),home=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+    if(home&&matchMedia('(pointer: coarse)').matches&&navigator.canShare?.({files:[f]}))return navigator.share({files:[f]});
+    const a=document.createElement('a'),u=URL.createObjectURL(new Blob([o.data],{type:o.type||'text/calendar'}));a.href=u;a.download=o.filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4)}};
+  if(!file)return;
+  saver=file;drawRecs();
+  $('cal').hidden=false;$('cal').onclick=()=>file.save({filename:'biga-plan.ics',data:ics()}).then(()=>toast(L.calOk),e=>{if(e?.name!=='AbortError')toast(L.calNo)});
+}
+// opened as a plain file, outside Claude: own icon and the browser's print
+if(!window.claude){const l=document.createElement('link');l.rel='icon';l.href=disc(256);document.head.append(l);$('print').hidden=false;$('print').onclick=()=>window.print()}
+
+// ---- installed app: icon, reminders, menu bar countdown
+function disc(size,mono){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),s=size/256,o=(a,b,r,f)=>{x.fillStyle=f;x.beginPath();x.arc(a*s,b*s,r*s,0,7);x.fill()};
+  if(mono){o(128,128,112,'#000');x.globalCompositeOperation='destination-out';o(92,96,20,'#000');o(160,112,14,'#000');o(120,166,24,'#000');return c.toDataURL('image/png')}
+  x.fillStyle='#1746a2';x.beginPath();x.roundRect(24*s,24*s,208*s,208*s,48*s);x.fill();
+  o(136,140,72,'#0c2c6e');o(128,128,72,'#e6d2ab');x.save();x.beginPath();x.arc(128*s,128*s,72*s,0,7);x.clip();o(119,116,72,'#f7ebd0');o(110,106,50,'#fdf7e8');x.restore();return c.toDataURL('image/png')}
+let seen=0,trayKey='';
+function alarm(t,n,i){
+  if(!desktop?.fs)return;
+  let last=seen||n;seen=n;try{if(last===n)last=+localStorage.getItem('biga.seen')||n;localStorage.setItem('biga.seen',n)}catch{}
+  last=Math.max(last,n-3*H);
+  if(!remind)return;
+  if(i>=0&&t[i]>last){const late=n-t[i]>3e5;desktop.notification.show({body:L.s[i]+(late?L.due(clock(t[i])):'')+'. '+$('s'+i).querySelector('p').textContent}).catch(()=>{})}
+  bar(t,n,i);
+}
+function bar(t,n,i){
+  const title=i>4?'':(clock(t[i+1])+' '+L.s[i+1]).slice(0,30),key=title+S.lang+t.join();if(key===trayKey)return;trayKey=key;
+  desktop.permissions.state('menu-bar').then(p=>{if(p==='granted')return desktop.tray.set({icon:disc(64,true),title,toolTip:L.sched,menu:[...t.map((x,j)=>({label:`${day(x)} ${clock(x)}  ${L.s[j]}`,enabled:j>i})),{type:'separator'},{label:L.show,click:()=>desktop.window.show()}]})}).catch(()=>trayKey='');
+}
+let inst='';
+function appWords(){
+  $('remind').textContent=remind?L.remOn:L.rem;$('remind').setAttribute('aria-pressed',remind);
+  $('install').textContent=inst==='installed'?L.open:L.install;
+  $('note').textContent=L.remHelp;$('note').hidden=!remind;trayKey='';
+  if(desktop?.fs)desktop.Menu.setApplicationMenu([{label:L.file,submenu:[{label:L.saveM,accelerator:'CmdOrCtrl+S',click:()=>$('recname').focus()},{label:L.print,accelerator:'CmdOrCtrl+P',click:doPrint},{label:L.copy,accelerator:'CmdOrCtrl+Shift+C',click:()=>$('copy').click()}]},{role:'editMenu'},{role:'windowMenu'}]).catch(()=>{});
+}
+const doPrint=()=>desktop.window.print().catch(()=>{});
+async function app(){
+  desktop=await window.claude?.use?.('desktop')??null;if(!desktop)return;
+  if(!desktop.fs){inst=await desktop.install.state();$('install').hidden=!(inst==='available'||inst==='installed'&&desktop.install.open);appWords();
+    $('install').onclick=async()=>{const r=await(inst==='installed'?desktop.install.open():desktop.install.request()).catch(()=>'');if(r==='installed'){inst=r;$('install').hidden=!desktop.install.open;appWords()}};return}
+  desktop.app.dock.setIcon(disc(256)).catch(()=>{});
+  desktop.window.setOptions({width:1120,height:860,minWidth:420,minHeight:560}).catch(()=>{});
+  $('remind').hidden=$('print').hidden=false;$('print').onclick=doPrint;
+  try{remind=localStorage.getItem('biga.remind')==='1'&&(await desktop.permissions.state('notifications'))==='granted'}catch{}
+  $('remind').onclick=async()=>{
+    if(remind){remind=false;desktop.tray.remove().catch(()=>{})}
+    else{const p=await desktop.permissions.request(['notifications','menu-bar']).catch(()=>({}));remind=p.notifications==='granted';if(!remind)toast(L.remNo)}
+    try{localStorage.setItem('biga.remind',remind?'1':'0')}catch{}
+    appWords();tick()};
+  appWords();tick();
+}
+
+// ---- start
+function start(hot){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('biga.v1'))}catch{}
+  if(hot?.S&&(hot.S.at||0)>=(saved?.S?.at||0))saved=hot;
+  S=clean(saved?.S);if(!saved&&/^pl/i.test(navigator.language))S.lang='pl';
+  recs=Array.isArray(saved?.recs)?saved.recs.filter(r=>r?.id).map(r=>({...cleanRec(r),pending:r.pending===true})):[];
+  words();if(hot?.name)$('recname').value=hot.name;
+  setInterval(tick,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+  connect().catch(()=>{});calendar().catch(()=>{});app().catch(()=>{});
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({...pack(),name:$('recname').value}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+<script>
+// github.io version: works offline and can be added to a phone's home screen
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
+</script>
+</body>
+</html>
